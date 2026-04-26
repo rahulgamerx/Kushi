@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Birthday Journey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Quicksand', sans-serif; overflow: hidden; background-color: #0b0914; margin: 0; }
+        h1, h2, .serif-font { font-family: 'Playfair Display', serif; }
+        .script-font { font-family: 'Dancing Script', cursive; }
+        .hidden { display: none !important; }
+
+        /* Themes */
+        .creator-bg { background: radial-gradient(circle at top right, #2a164d 0%, #0b0914 80%); }
+        .viewer-bg { background: linear-gradient(180deg, #ffdde4 0%, #ffc5d3 100%); color: #8b1e41; }
+
+        /* Stars Background */
+        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .star { position: absolute; background: white; border-radius: 50%; animation: twinkle infinite alternate; }
+        @keyframes twinkle { 0% { opacity: 0.2; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 10px white; } }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .pop-in { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        .pulse-heart { animation: pulseHeart 1.5s infinite; }
+        @keyframes pulseHeart { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+        /* Selection Cards */
+        .friend-card.selected { border-color: #d94873; background-color: #fff0f5; box-shadow: 0 4px 15px rgba(217, 72, 115, 0.2); }
+        .friend-card.selected .radio-circle { border-color: #d94873; background-color: #d94873; box-shadow: inset 0 0 0 3px white; }
+
+        /* Balloons */
+        .balloon { width: 65px; height: 85px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; position: relative; cursor: pointer; transition: 0.2s; box-shadow: inset -10px -10px 20px rgba(0,0,0,0.1); }
+        .balloon::before { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-style: solid; border-width: 0 6px 10px 6px; border-color: transparent transparent inherit transparent; }
+        .balloon::after { content: ''; position: absolute; bottom: -40px; left: 50%; transform: translateX(-50%); width: 1px; height: 40px; background: rgba(0,0,0,0.2); }
+        .popped { transform: scale(1.5); opacity: 0; pointer-events: none; }
+        
+        /* Candle Flame */
+        .flame { width: 15px; height: 25px; background: #ff9d00; border-radius: 50% 50% 20% 20%; box-shadow: 0 0 15px #ff9d00, 0 0 30px #ff9d00; animation: flicker 0.5s infinite alternate; }
+        @keyframes flicker { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0.8; } }
+        .blown-out { opacity: 0 !important; transition: 0.5s; }
+
+        .dodge { position: absolute !important; z-index: 50; transition: all 0.2s ease-out; }
+
+        /* Custom Scrollbar for letter */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #ffc5d3; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-white relative">
+
+    <audio id="bgMusic" loop>
+        <source src="https://ia801407.us.archive.org/16/items/happy-birthday-instrumental/Happy%20Birthday%20Instrumental.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="stars" id="stars-container"></div>
+
+    <div id="generator-view" class="fixed inset-0 w-full h-full creator-bg overflow-y-auto z-10 flex flex-col p-4 custom-scroll hidden">
+        
+        <div class="m-auto w-full max-w-md bg-[#fcf9f9] text-gray-900 p-8 rounded-[2rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] my-8">
+            <h2 class="text-3xl serif-font text-center font-bold text-[#1a1a2e] mb-6">Create the Magic ✨</h2>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">Whose birthday is it?</label>
+                    <input type="text" id="nameInput" placeholder="e.g. Asad" class="w-full p-3 bg-white border border-gray-300 rounded-xl focus:border-pink-500 focus:ring-2 focus:ring-pink-200 outline-none transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">When is the special day? 📅</label>
+                    <div class="flex gap-4">
+                        <select id="monthInput" class="w-1/2 p-3 bg-white border border-gray-300 rounded-xl focus:border-pink-500 outline-none">
+                            <option value="Jan">Jan</option><option value="Feb">Feb</option><option value="Mar">Mar</option>
+                            <option value="Apr">Apr</option><option value="May">May</option><option value="Jun">Jun</option>
+                            <option value="Jul" selected>Jul</option><option value="Aug">Aug</option><option value="Sep">Sep</option>
+                            <option value="Oct">Oct</option><option value="Nov">Nov</option><option value="Dec">Dec</option>
+                        </select>
+                        <input type="number" id="dateInput" placeholder="24" class="w-1/2 p-3 bg-white border border-gray-300 rounded-xl focus:border-pink-500 outline-none">
+                    </div>
+                </div>
+
+                <hr class="border-gray-200">
+
+                <div>
+                    <label class="block text-lg serif-font font-bold text-[#1a1a2e] mb-3 text-center">Choose a little friend</label>
+                    <div class="space-y-3">
+                        <div onclick="selectFriend('bunny', this)" class="friend-card selected border-2 border-gray-200 rounded-2xl p-4 flex items-center cursor-pointer transition-all">
+                            <div class="radio-circle w-6 h-6 rounded-full border-2 border-gray-300 mr-4 transition-all"></div>
+                            <span class="text-2xl mr-3">🐰</span>
+                            <span class="font-bold text-gray-800">Bunny</span>
+                        </div>
+                        <div onclick="selectFriend('kitty', this)" class="friend-card border-2 border-gray-200 rounded-2xl p-4 flex items-center cursor-pointer transition-all">
+                            <div class="radio-circle w-6 h-6 rounded-full border-2 border-gray-300 mr-4 transition-all"></div>
+                            <span class="text-2xl mr-3">🐱</span>
+                            <span class="font-bold text-gray-800">Kitty</span>
+                        </div>
+                        <div onclick="selectFriend('teddy', this)" class="friend-card border-2 border-gray-200 rounded-2xl p-4 flex items-center cursor-pointer transition-all">
+                            <div class="radio-circle w-6 h-6 rounded-full border-2 border-gray-300 mr-4 transition-all"></div>
+                            <span class="text-2xl mr-3">🧸</span>
+                            <span class="font-bold text-gray-800">Teddy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-gray-200">
+
+                <div>
+                    <label class="block text-lg serif-font font-bold text-[#1a1a2e] mb-3 text-center">Customize Letter 💌</label>
+                    <select id="bondSelect" onchange="autoFillMessage()" class="w-full mb-3 p-3 bg-pink-50 border border-pink-200 text-pink-800 font-semibold rounded-xl outline-none">
+                        <option value="sweet">Vibe: Sweet & Warm</option>
+                        <option value="romantic">Vibe: Romantic & Loyal</option>
+                        <option value="funny">Vibe: Funny & Playful</option>
+                    </select>
+                    <textarea id="letterInput" rows="4" class="w-full p-3 bg-white border border-gray-300 rounded-xl focus:border-pink-500 outline-none resize-none text-gray-700"></textarea>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button onclick="startPreview()" class="w-1/2 bg-[#3a285c] hover:bg-[#2a164d] text-white font-bold py-4 rounded-full shadow-lg transition-transform hover:scale-[1.02]">
+                        Preview
+                    </button>
+                    <button onclick="generateLink()" class="w-1/2 bg-gradient-to-r from-[#de527f] to-[#c23362] hover:opacity-90 text-white font-bold py-4 rounded-full shadow-lg transition-transform hover:scale-[1.02]">
+                        Done
+                    </button>
+                </div>
+            </div>
+
+            <div id="qr-container" class="mt-8 hidden pop-in">
+                <div class="bg-[#ffdde4] p-8 rounded-[2rem] w-full relative flex flex-col items-center justify-center shadow-inner overflow-hidden border border-pink-200">
+                    <h3 class="text-[#8b1e41] font-bold serif-font text-2xl mb-4 z-10" id="qr-display-name">Name</h3>
+                    
+                    <div class="relative flex items-center justify-center w-full h-[180px] my-4">
+                        <div class="absolute text-[220px] text-red-500 drop-shadow-xl pulse-heart z-0" style="top: 50%; left: 50%; transform: translate(-50%, -50%);">❤️</div>
+                        <div class="z-10 bg-white p-2 rounded-xl shadow-2xl">
+                            <div id="qrcode"></div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-[#8b1e41] font-bold uppercase tracking-widest text-xs mt-6 z-10 opacity-80">Tap to open</p>
+                </div>
+
+                <button onclick="copyLink()" id="copyBtn" class="w-full mt-4 bg-[#1a1a2e] text-white font-bold py-4 rounded-full hover:bg-black transition-colors shadow-lg">
+                    🔗 Copy Link
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="celebration-view" class="fixed inset-0 w-full h-full viewer-bg hidden z-50 overflow-hidden">
+        
+        <button id="backBtn" onclick="closePreview()" class="absolute top-6 left-6 bg-white/40 hover:bg-white/60 backdrop-blur-md px-4 py-2 rounded-full text-[#8b1e41] font-bold transition-all hidden z-50 shadow-sm border border-white/50">
+            &larr; Back
+        </button>
+
+        <div class="relative w-full h-full max-w-md mx-auto">
+
+            <div id="step-start" class="absolute inset-0 flex-col items-center justify-center hidden step-container">
+                <div onclick="startJourney()" class="cursor-pointer group text-center animate-float">
+                    <div class="text-[160px] leading-none pulse-heart drop-shadow-2xl mb-8">❤️</div>
+                    <p class="text-[#8b1e41] font-bold tracking-widest uppercase bg-white/40 px-6 py-2 rounded-full backdrop-blur-sm">Tap to open</p>
+                </div>
+            </div>
+
+            <div id="step-characters" class="absolute inset-0 hidden flex-col items-center justify-center step-container text-center px-4">
+                <h1 class="text-4xl md:text-5xl serif-font font-bold mb-2 text-[#8b1e41] italic fade-in">Happy Birthday,</h1>
+                <h2 id="viewName" class="text-5xl md:text-6xl font-bold text-[#d94873] mb-8 fade-in" style="animation-delay: 0.2s;"></h2>
+                
+                <div class="relative mb-10 fade-in animate-float" style="animation-delay: 0.4s;">
+                    <div class="text-7xl flex items-end justify-center gap-2 drop-shadow-xl">
+                        <span id="char-left">🐻</span><span class="text-6xl pb-2">🎁</span><span id="char-right">🐰</span>
+                    </div>
+                </div>
+
+                <p class="text-xl font-bold text-[#8b1e41] mb-6 fade-in" style="animation-delay: 0.6s;">Are you excited for what's next?</p>
+                
+                <div class="flex gap-4 relative w-full max-w-[280px] h-[50px] mx-auto fade-in" style="animation-delay: 0.8s;" id="yes-no-container">
+                    <button onclick="goToStep('balloons')" class="w-full bg-[#d94873] hover:bg-[#b03058] text-white font-bold py-3 rounded-2xl shadow-lg transition-transform hover:scale-105 z-10">Yes</button>
+                    <button id="noBtn" onmouseover="dodgeButton()" onclick="dodgeButton()" class="w-full bg-white text-[#d94873] font-bold py-3 rounded-2xl shadow-lg border-2 border-[#d94873]">No</button>
+                </div>
+            </div>
+
+            <div id="step-balloons" class="absolute inset-0 hidden flex-col items-center justify-center step-container text-center px-4">
+                <div class="absolute top-10 right-6 bg-white/60 text-pink-800 px-3 py-1 rounded-full text-sm font-bold shadow-sm">
+                    <span id="balloon-counter">0</span>/4 POPPED
+                </div>
+                <h1 class="text-3xl font-bold mb-12 text-[#8b1e41] fade-in">Pop all 4 balloons</h1>
+                
+                <div class="grid grid-cols-2 gap-10 mt-4 fade-in" style="animation-delay: 0.3s;">
+                    <div onclick="popBalloon(this)" class="balloon bg-gradient-to-br from-pink-300 to-pink-500 animate-float" style="border-color: #ec4899; animation-delay: 0s;"></div>
+                    <div onclick="popBalloon(this)" class="balloon bg-gradient-to-br from-purple-300 to-purple-500 animate-float" style="border-color: #a855f7; animation-delay: 0.2s;"></div>
+                    <div onclick="popBalloon(this)" class="balloon bg-gradient-to-br from-teal-200 to-teal-400 animate-float" style="border-color: #14b8a6; animation-delay: 0.4s;"></div>
+                    <div onclick="popBalloon(this)" class="balloon bg-gradient-to-br from-yellow-200 to-yellow-400 animate-float" style="border-color: #eab308; animation-delay: 0.6s;"></div>
+                </div>
+            </div>
+
+            <div id="step-cake" class="absolute inset-0 hidden flex-col items-center justify-center step-container text-center px-4">
+                <h1 id="cake-title" class="text-3xl font-bold mb-12 text-[#8b1e41] fade-in">A special cake for you!</h1>
+                
+                <div class="relative mb-12 h-[150px] flex items-center justify-center fade-in" style="animation-delay: 0.3s;">
+                    <div class="text-[140px] leading-none drop-shadow-xl"><span id="cake-base" class="inline-block transition-transform">🥮</span></div>
+                    <div id="cake-flame" class="flame absolute -top-4 left-1/2 transform -translate-x-1/2 hidden opacity-0 transition-opacity duration-500 z-10"></div>
+                </div>
+
+                <div class="fade-in" style="animation-delay: 0.6s;">
+                    <button id="cake-action-btn" onclick="interactCake()" class="bg-[#d94873] text-white px-8 py-3 rounded-full font-bold shadow-lg transition-transform hover:scale-105">
+                        Decorate ✨
+                    </button>
+                </div>
+            </div>
+
+            <div id="step-envelope" class="absolute inset-0 hidden flex-col items-center justify-center step-container text-center px-4">
+                <h1 class="text-3xl serif-font font-bold mb-12 text-[#8b1e41] italic fade-in">A Message From My Heart</h1>
+                <div onclick="goToStep('letter')" class="cursor-pointer hover:scale-105 transition-transform relative fade-in animate-float" style="animation-delay: 0.4s;">
+                    <div class="text-[160px] leading-none drop-shadow-2xl">💌</div>
+                    <p class="mt-4 text-[#8b1e41] font-semibold tracking-widest text-sm uppercase bg-white/40 px-4 py-1 rounded-full">Tap the envelope</p>
+                </div>
+            </div>
+
+            <div id="step-letter" class="absolute inset-0 hidden flex-col items-center justify-center step-container px-4">
+                <div class="w-full max-h-[90vh] overflow-y-auto custom-scroll py-8 px-2 flex flex-col items-center">
+                    <h2 class="text-2xl serif-font font-bold mb-6 text-[#8b1e41] italic fade-in text-center">Dear <span id="letterName" class="text-pink-600"></span>,</h2>
+                    <div class="bg-[#fdfbf7] w-full max-w-sm rounded-3xl p-8 shadow-2xl relative fade-in border border-[#f0e0d6]" style="animation-delay: 0.3s;">
+                        <div class="absolute -top-4 -right-4 bg-[#d94873] rounded-full w-10 h-10 flex items-center justify-center text-white shadow-lg text-lg">♥️</div>
+                        <p id="displayDate" class="text-xs text-gray-400 tracking-widest uppercase mb-4 text-center"></p>
+                        <div class="script-font text-[22px] text-gray-800 leading-relaxed whitespace-pre-wrap" id="displayLetter"></div>
+                        
+                        <div class="mt-10 text-center">
+                            <button onclick="goToStep('gift')" class="bg-gradient-to-r from-[#d94873] to-[#c23362] text-white font-bold py-3 px-10 rounded-full shadow-md hover:scale-105 transition-transform">
+                                Continue ✨
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-gift" class="absolute inset-0 hidden flex-col items-center justify-center step-container text-center px-4">
+                <h1 class="text-4xl serif-font font-bold mb-2 text-[#8b1e41] italic fade-in">One Last Thing...</h1>
+                <p class="text-[#d94873] font-bold tracking-widest uppercase text-sm mb-12 fade-in" style="animation-delay: 0.2s;">Tap the gift</p>
+                
+                <div class="relative z-50 fade-in" style="animation-delay: 0.4s;">
+                    <button onclick="triggerFinale()" class="text-[100px] bg-transparent border-none outline-none cursor-pointer transform transition-transform hover:scale-110 active:scale-95 animate-float drop-shadow-2xl">
+                        🎁
+                    </button>
+                </div>
+            </div>
+
+            <div id="step-final" class="absolute inset-0 hidden flex-col items-center justify-center text-center step-container px-4">
+                <h1 class="text-6xl md:text-7xl serif-font font-black mb-4 text-[#8b1e41] pop-in">Happy<br>Birthday!</h1>
+                <h2 id="finalDisplayName" class="text-5xl font-bold text-[#d94873] pop-in drop-shadow-md" style="animation-delay: 0.2s;"></h2>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const starsContainer = document.getElementById('stars-container');
+        for(let i=0; i<50; i++) {
+            let star = document.createElement('div');
+            star.className = 'star';
+            star.style.width = Math.random() * 3 + 'px';
+            star.style.height = star.style.width;
+            star.style.left = Math.random() * 100 + 'vw';
+            star.style.top = Math.random() * 100 + 'vh';
+            star.style.animationDelay = Math.random() * 2 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        let selectedFriend = 'bunny';
+        let generatedUrl = '';
+        let balloonsPopped = 0;
+        let cakeStage = 0;
+        let confettiInterval;
+        let musicStarted = false;
+
+        const messages = {
+            sweet: "You are sweet, loyal, my rock, and I'm so grateful to have you in my life.\n\nEvery moment with you is precious. May this year bring you countless beautiful moments and wonderful memories.\n\nHere's to celebrating you today and always!",
+            romantic: "To my favorite person in the whole world...\n\nThank you for making every day brighter. I cherish every laugh and every memory we share.\n\nI love you more than words can say. Happy Birthday! ❤️",
+            funny: "Happy Birthday! 🎉\n\nYou're another year older, but let's be honest, you still act like a kid! 😂\n\nThanks for being the crazy, amazing friend that you are. Let's eat cake and celebrate!"
+        };
+
+        function autoFillMessage() {
+            document.getElementById('letterInput').value = messages[document.getElementById('bondSelect').value];
+        }
+        autoFillMessage();
+
+        function selectFriend(friendType, element) {
+            selectedFriend = friendType;
+            document.querySelectorAll('.friend-card').forEach(card => card.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const nameParam = urlParams.get('n');
+        
+        if (nameParam) {
+            setupExperience(
+                decodeURIComponent(nameParam), decodeURIComponent(urlParams.get('m')), 
+                decodeURIComponent(urlParams.get('d')), decodeURIComponent(urlParams.get('msg')), urlParams.get('f')
+            );
+            document.getElementById('generator-view').classList.add('hidden');
+            document.getElementById('generator-view').classList.remove('flex');
+            document.getElementById('stars-container').classList.add('hidden');
+            
+            document.getElementById('celebration-view').classList.remove('hidden');
+        } else {
+            document.getElementById('generator-view').classList.remove('hidden');
+            document.getElementById('generator-view').classList.add('flex');
+        }
+
+        function setupExperience(n, m, d, msg, friend) {
+            document.getElementById('viewName').innerText = n;
+            document.getElementById('letterName').innerText = n;
+            document.getElementById('finalDisplayName').innerText = n;
+            document.getElementById('displayDate').innerText = m + ' ' + d;
+            document.getElementById('displayLetter').innerText = msg;
+
+            let leftChar = '🐻', rightChar = '🐰'; 
+            if(friend === 'kitty') { leftChar = '🐶'; rightChar = '🐱'; }
+            else if(friend === 'teddy') { leftChar = '🐻'; rightChar = '🐼'; }
+            document.getElementById('char-left').innerText = leftChar;
+            document.getElementById('char-right').innerText = rightChar;
+
+            resetSteps();
+        }
+
+        function resetSteps() {
+            clearInterval(confettiInterval);
+            document.querySelectorAll('.step-container').forEach(step => {
+                step.classList.add('hidden'); step.classList.remove('flex');
+            });
+            document.getElementById('step-start').classList.remove('hidden');
+            document.getElementById('step-start').classList.add('flex');
+
+            balloonsPopped = 0; document.getElementById('balloon-counter').innerText = '0';
+            document.querySelectorAll('.balloon').forEach(b => b.classList.remove('popped'));
+            
+            cakeStage = 0;
+            const cakeBase = document.getElementById('cake-base');
+            cakeBase.innerText = '🥮';
+            cakeBase.classList.remove('pop-in');
+            
+            document.getElementById('cake-flame').classList.add('hidden', 'opacity-0');
+            document.getElementById('cake-flame').classList.remove('blown-out');
+            document.getElementById('cake-title').innerText = "A special cake for you!";
+            
+            const cakeBtn = document.getElementById('cake-action-btn');
+            cakeBtn.innerText = "Decorate ✨";
+            cakeBtn.className = "bg-[#d94873] text-white px-8 py-3 rounded-full font-bold shadow-lg transition-transform hover:scale-105";
+            
+            const noBtn = document.getElementById('noBtn');
+            noBtn.classList.remove('dodge');
+            noBtn.style.left = 'auto'; noBtn.style.top = 'auto';
+            noBtn.innerText = "No";
+            
+            musicStarted = false;
+        }
+
+        function startJourney() {
+            if(!musicStarted) {
+                const bgMusic = document.getElementById('bgMusic');
+                bgMusic.volume = 0.5; 
+                bgMusic.play().catch(e => console.log("Audio play blocked by browser"));
+                musicStarted = true;
+            }
+            goToStep('characters');
+        }
+
+        function goToStep(stepName) {
+            document.querySelectorAll('.step-container').forEach(step => {
+                step.classList.add('hidden'); step.classList.remove('flex');
+            });
+            const target = document.getElementById('step-' + stepName);
+            target.classList.remove('hidden'); target.classList.add('flex');
+        }
+
+        function dodgeButton() {
+            const btn = document.getElementById('noBtn');
+            btn.classList.add('dodge');
+            const maxX = window.innerWidth - btn.clientWidth - 40;
+            const maxY = window.innerHeight - btn.clientHeight - 100;
+            btn.style.left = Math.max(20, Math.floor(Math.random() * maxX)) + 'px';
+            btn.style.top = Math.max(80, Math.floor(Math.random() * maxY)) + 'px';
+            if(btn.innerText === "No") btn.innerText = "Try Yes! 😜";
+        }
+
+        function popBalloon(element) {
+            if(element.classList.contains('popped')) return;
+            element.classList.add('popped');
+            balloonsPopped++;
+            document.getElementById('balloon-counter').innerText = balloonsPopped;
+            confetti({ particleCount: 30, spread: 50, origin: { y: 0.6 } });
+            if(balloonsPopped === 4) setTimeout(() => { goToStep('cake'); }, 1000);
+        }
+
+        function interactCake() {
+            const base = document.getElementById('cake-base');
+            const flame = document.getElementById('cake-flame');
+            const title = document.getElementById('cake-title');
+            const btn = document.getElementById('cake-action-btn');
+
+            if(cakeStage === 0) { 
+                base.classList.remove('pop-in');
+                void base.offsetWidth; 
+                base.innerText = '🎂';
+                base.classList.add('pop-in');
+                
+                title.innerText = "Make a wish & blow! 💨";
+                flame.classList.remove('hidden'); setTimeout(() => flame.classList.remove('opacity-0'), 100);
+                
+                btn.innerText = "Blow Candle 💨";
+                btn.classList.replace('bg-[#d94873]', 'bg-blue-500');
+                cakeStage++;
+            } 
+            else if(cakeStage === 1) { 
+                flame.classList.add('blown-out');
+                title.innerText = "Yay! Now let's cut it 🔪";
+                
+                btn.innerText = "Cut Cake 🍰";
+                btn.classList.replace('bg-blue-500', 'bg-pink-500');
+                cakeStage++;
+            }
+            else if(cakeStage === 2) { 
+                base.classList.remove('pop-in');
+                void base.offsetWidth; 
+                base.innerText = '🍰';
+                base.classList.add('pop-in');
+                
+                title.innerText = "Yummy! 😋";
+                btn.innerText = "Next ➡️";
+                btn.classList.replace('bg-pink-500', 'bg-[#8b1e41]');
+                cakeStage++;
+            }
+            else if(cakeStage === 3) { 
+                goToStep('envelope');
+            }
+        }
+
+        function triggerFinale() {
+            // Clearing interval just in case to avoid double triggers
+            clearInterval(confettiInterval);
+            
+            goToStep('final');
+            const duration = 15 * 1000; const animationEnd = Date.now() + duration;
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            confettiInterval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(confettiInterval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti({ particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }, zIndex: 100 });
+                confetti({ particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }, zIndex: 100 });
+            }, 250);
+        }
+
+        // --- Generator & Preview ---
+        function startPreview() {
+            const n = document.getElementById('nameInput').value.trim();
+            const m = document.getElementById('monthInput').value.trim();
+            const d = document.getElementById('dateInput').value.trim();
+            const msg = document.getElementById('letterInput').value.trim();
+
+            if (!n || !d) { alert("Please enter Name and Date first! ✨"); return; }
+
+            setupExperience(n, m, d, msg, selectedFriend);
+            
+            document.getElementById('generator-view').classList.add('hidden');
+            document.getElementById('generator-view').classList.remove('flex');
+            document.getElementById('stars-container').classList.add('hidden');
+            
+            document.getElementById('celebration-view').classList.remove('hidden');
+            document.getElementById('backBtn').classList.remove('hidden');
+        }
+
+        function closePreview() {
+            resetSteps();
+            document.getElementById('bgMusic').pause(); document.getElementById('bgMusic').currentTime = 0;
+            
+            document.getElementById('celebration-view').classList.add('hidden');
+            document.getElementById('backBtn').classList.add('hidden');
+            
+            document.getElementById('generator-view').classList.remove('hidden');
+            document.getElementById('generator-view').classList.add('flex');
+            document.getElementById('stars-container').classList.remove('hidden');
+        }
+
+        function generateLink() {
+            const n = document.getElementById('nameInput').value.trim();
+            const m = document.getElementById('monthInput').value.trim();
+            const d = document.getElementById('dateInput').value.trim();
+            const msg = document.getElementById('letterInput').value.trim();
+
+            if (!n || !d) { alert("Name and Date are required!"); return; }
+
+            document.getElementById('qr-display-name').innerText = n;
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const params = new URLSearchParams({ 
+                n: encodeURIComponent(n), m: encodeURIComponent(m), d: encodeURIComponent(d), msg: encodeURIComponent(msg), f: selectedFriend
+            });
+            generatedUrl = baseUrl + '?' + params.toString();
+
+            document.getElementById('qrcode').innerHTML = "";
+            new QRCode(document.getElementById("qrcode"), {
+                text: generatedUrl, width: 140, height: 140, colorDark : "#d94873", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H
+            });
+
+            const qrContainer = document.getElementById('qr-container');
+            qrContainer.classList.remove('hidden');
+            setTimeout(() => { qrContainer.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 100);
+        }
+
+        function copyLink() {
+            navigator.clipboard.writeText(generatedUrl).then(() => {
+                const btn = document.getElementById('copyBtn');
+                btn.innerText = "✅ Link Copied!";
+                btn.classList.replace('bg-[#1a1a2e]', 'bg-green-600');
+                setTimeout(() => { 
+                    btn.innerText = "🔗 Copy Link"; 
+                    btn.classList.replace('bg-green-600', 'bg-[#1a1a2e]');
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
